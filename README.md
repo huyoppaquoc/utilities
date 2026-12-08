@@ -19,3 +19,8 @@ flutter run -d chrome
 ```sh
 flutter build web
 ```
+
+## Deploy to GitHub Pages
+
+Push to `main` to build and deploy the app. In the repository settings, set
+**Pages** → **Build and deployment** → **Source** to **GitHub Actions**.
