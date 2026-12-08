@@ -1,28 +1,38 @@
 import 'package:flutter/material.dart';
 
-enum Utility { base64, url, time }
+enum Utility { base64, url, time, aes, hashes, hmac }
 
 extension UtilityDetails on Utility {
   String get title => switch (this) {
     Utility.base64 => 'Base64 encoder',
     Utility.url => 'URL encoder',
     Utility.time => 'Unix time',
+    Utility.aes => 'AES encrypt/decrypt',
+    Utility.hashes => 'SHA / SHA-256',
+    Utility.hmac => 'HMAC-SHA256',
   };
 
   String get description => switch (this) {
     Utility.base64 => 'Encode or decode text with Base64.',
     Utility.url => 'Make text safe to use in a URL.',
     Utility.time => 'Convert between dates and Unix timestamps.',
+    Utility.aes => 'Encrypt or decrypt text with AES-CBC.',
+    Utility.hashes => 'Generate SHA-1 or SHA-256 hashes.',
+    Utility.hmac => 'Generate an HMAC-SHA256 signature.',
   };
 
   IconData get icon => switch (this) {
     Utility.base64 => Icons.data_object_rounded,
     Utility.url => Icons.link_rounded,
     Utility.time => Icons.schedule_rounded,
+    Utility.aes => Icons.lock_outline_rounded,
+    Utility.hashes => Icons.tag_rounded,
+    Utility.hmac => Icons.key_rounded,
   };
 
   String get category => switch (this) {
     Utility.base64 || Utility.url => 'TEXT',
     Utility.time => 'TIME',
+    Utility.aes || Utility.hashes || Utility.hmac => 'CRYPTO',
   };
 }

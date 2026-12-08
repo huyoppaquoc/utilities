@@ -48,6 +48,48 @@ void main() {
     });
   });
 
+  group('crypto converters', () {
+    test('hashes text with SHA-1 and SHA-256', () {
+      expect(sha1Hex('abc'), 'a9993e364706816aba3e25717850c26c9cd0d89d');
+      expect(
+        sha256Hex('abc'),
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      );
+    });
+
+    test('calculates HMAC-SHA256', () {
+      expect(
+        hmacSha256Hex('hello', 'secret'),
+        '88aab3ede8d3adf94d26ab90d3bafd4a2083070c3bcce9c014ee04a443847c0b',
+      );
+    });
+
+    test('AES-CBC round-trips text', () async {
+      const key =
+          '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
+      const iv = '000102030405060708090a0b0c0d0e0f';
+      final encrypted = await encryptAesCbc(
+        plaintext: 'Hello, AES!',
+        key: key,
+        iv: iv,
+        keyFormat: CryptoKeyFormat.hex,
+        ivFormat: CryptoKeyFormat.hex,
+        keyLength: AesKeyLength.bits256,
+      );
+      expect(
+        await decryptAesCbc(
+          ciphertextHex: encrypted,
+          key: key,
+          iv: iv,
+          keyFormat: CryptoKeyFormat.hex,
+          ivFormat: CryptoKeyFormat.hex,
+          keyLength: AesKeyLength.bits256,
+        ),
+        'Hello, AES!',
+      );
+    });
+  });
+
   testWidgets('shows the utility workspace and switches tools', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
