@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-enum Utility { base64, url, qrCode, time, aes, hashes, hmac }
+enum Utility { base64, url, urlParams, qrCode, time, aes, hashes, hmac }
 
 extension UtilityDetails on Utility {
   String get title => switch (this) {
     Utility.base64 => 'Base64 encoder',
     Utility.url => 'URL encoder',
+    Utility.urlParams => 'URL parameter parser',
     Utility.qrCode => 'QR code generator',
     Utility.time => 'Unix time',
     Utility.aes => 'AES encrypt/decrypt',
@@ -16,6 +17,7 @@ extension UtilityDetails on Utility {
   String get description => switch (this) {
     Utility.base64 => 'Encode or decode text with Base64.',
     Utility.url => 'Make text safe to use in a URL.',
+    Utility.urlParams => 'Split a URL into its query parameters.',
     Utility.qrCode => 'Turn text or a link into a QR code.',
     Utility.time => 'Convert between dates and Unix timestamps.',
     Utility.aes => 'Encrypt or decrypt text with AES-CBC.',
@@ -26,6 +28,7 @@ extension UtilityDetails on Utility {
   IconData get icon => switch (this) {
     Utility.base64 => Icons.data_object_rounded,
     Utility.url => Icons.link_rounded,
+    Utility.urlParams => Icons.manage_search_rounded,
     Utility.qrCode => Icons.qr_code_2_rounded,
     Utility.time => Icons.schedule_rounded,
     Utility.aes => Icons.lock_outline_rounded,
@@ -34,7 +37,10 @@ extension UtilityDetails on Utility {
   };
 
   String get category => switch (this) {
-    Utility.base64 || Utility.url || Utility.qrCode => 'TEXT',
+    Utility.base64 ||
+    Utility.url ||
+    Utility.urlParams ||
+    Utility.qrCode => 'TEXT',
     Utility.time => 'TIME',
     Utility.aes || Utility.hashes || Utility.hmac => 'CRYPTO',
   };

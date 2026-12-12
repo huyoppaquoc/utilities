@@ -25,6 +25,71 @@ void main() {
     });
   });
 
+  group('URL parameter parser', () {
+    test('parses a full URL into parts and decoded parameters', () {
+      final parsed = parseUrlParameters(
+        'https://example.com:8443/search?q=hello+world&tag=a&tag=b&empty=&flag#results',
+      );
+
+      expect(parsed.isFullUrl, isTrue);
+      expect(parsed.base, 'https://example.com:8443/search');
+      expect(parsed.scheme, 'https');
+      expect(parsed.host, 'example.com');
+      expect(parsed.port, 8443);
+      expect(parsed.path, '/search');
+      expect(parsed.fragment, 'results');
+      expect(
+        parsed.parameters.map((p) => (p.name, p.value, p.hasValue)).toList(),
+        [
+          ('q', 'hello world', true),
+          ('tag', 'a', true),
+          ('tag', 'b', true),
+          ('empty', '', true),
+          ('flag', '', false),
+        ],
+      );
+      expect(parsed.queryString, 'q=hello+world&tag=a&tag=b&empty=&flag');
+    });
+
+    test('parses bare query strings with or without a leading ?', () {
+      final withQuestionMark = parseUrlParameters('?a=1&b=two%20words');
+      final withoutQuestionMark = parseUrlParameters('a=1&b=two%20words');
+
+      for (final parsed in [withQuestionMark, withoutQuestionMark]) {
+        expect(parsed.isFullUrl, isFalse);
+        expect(parsed.base, '');
+        expect(parsed.parameters.map((p) => (p.name, p.value)).toList(), [
+          ('a', '1'),
+          ('b', 'two words'),
+        ]);
+      }
+    });
+
+    test('parses a path with a query string', () {
+      final parsed = parseUrlParameters('/api/items?page=2#top');
+
+      expect(parsed.isFullUrl, isFalse);
+      expect(parsed.base, '/api/items');
+      expect(parsed.path, '/api/items');
+      expect(parsed.fragment, 'top');
+      expect(parsed.parameters.single.value, '2');
+    });
+
+    test('groups repeated parameters into JSON arrays', () {
+      final parsed = parseUrlParameters('tag=a&tag=b&single=1');
+
+      expect(
+        urlParametersToJson(parsed.parameters),
+        '{\n  "tag": [\n    "a",\n    "b"\n  ],\n  "single": "1"\n}',
+      );
+    });
+
+    test('rejects empty input and invalid percent-encoding', () {
+      expect(() => parseUrlParameters('  '), throwsFormatException);
+      expect(() => parseUrlParameters('q=%zz'), throwsFormatException);
+    });
+  });
+
   group('time converters', () {
     test('auto-detects Unix seconds and milliseconds', () {
       expect(
@@ -107,6 +172,30 @@ void main() {
 
     expect(find.text('URL encoder'), findsWidgets);
     expect(find.text('Plain text'), findsOneWidget);
+  });
+
+  testWidgets('parses URL parameters from entered text', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const UtilityHubApp());
+    await tester.tap(find.text('URL parameter parser').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('URL or query string'), findsOneWidget);
+    expect(find.text('Parsed parameters will appear here...'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('url-params-input')),
+      'https://example.com/search?q=hello+world&page=2',
+    );
+    await tester.pump();
+
+    expect(find.text('Query parameters (2)'), findsOneWidget);
+    expect(find.text('hello world'), findsOneWidget);
+    expect(find.text('example.com'), findsOneWidget);
   });
 
   testWidgets('generates a QR code from entered text', (tester) async {

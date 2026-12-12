@@ -36,7 +36,7 @@ class DesktopUtilityNavigation extends StatelessWidget {
             selected: selected == utility,
             onTap: () => onSelect(utility),
           ),
-          if (utility == Utility.qrCode)
+          if (utility == Utility.urlParams)
             const Padding(
               padding: EdgeInsets.fromLTRB(12, 12, 12, 8),
               child: Divider(height: 1, color: AppColors.line),

@@ -24,6 +24,195 @@ String decodeUtilityText(TextUtilityKind kind, String value) {
   };
 }
 
+/// A single decoded query parameter from a URL or query string.
+class UrlParameter {
+  const UrlParameter(this.name, this.value, {this.hasValue = true});
+
+  final String name;
+
+  /// The decoded value, or an empty string when the parameter has none.
+  final String value;
+
+  /// Whether the parameter was written with an `=` (e.g. `?flag=` vs `?flag`).
+  final bool hasValue;
+}
+
+/// The result of splitting a URL or bare query string into its parts.
+class ParsedUrl {
+  const ParsedUrl({
+    required this.input,
+    required this.base,
+    required this.scheme,
+    required this.host,
+    required this.port,
+    required this.path,
+    required this.fragment,
+    required this.parameters,
+    required this.isFullUrl,
+  });
+
+  /// The trimmed input that was parsed.
+  final String input;
+
+  /// Everything before the query string and fragment, e.g.
+  /// `https://example.com/search`. Empty for a bare query string.
+  final String base;
+
+  final String scheme;
+  final String host;
+  final int? port;
+  final String path;
+  final String fragment;
+
+  /// Query parameters in order of appearance, duplicates included.
+  final List<UrlParameter> parameters;
+
+  /// Whether the input was a full URL (with a scheme) rather than a
+  /// bare query string or path.
+  final bool isFullUrl;
+
+  /// The parameters re-encoded as a query string, without a leading `?`.
+  String get queryString => parameters
+      .map(
+        (parameter) => parameter.hasValue
+            ? '${Uri.encodeQueryComponent(parameter.name)}='
+                  '${Uri.encodeQueryComponent(parameter.value)}'
+            : Uri.encodeQueryComponent(parameter.name),
+      )
+      .join('&');
+}
+
+/// Parses a full URL, a path with a query string, or a bare query string
+/// (with or without a leading `?`) into its components and parameters.
+///
+/// Parameter names and values are decoded (`+` becomes a space and `%XX`
+/// sequences are decoded), and repeated names are kept as separate entries.
+ParsedUrl parseUrlParameters(String rawInput) {
+  final input = rawInput.trim();
+  if (input.isEmpty) {
+    throw const FormatException('Paste a URL or query string to parse.');
+  }
+
+  final isFullUrl =
+      RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(input) ||
+      input.startsWith('//');
+
+  if (isFullUrl) {
+    final Uri uri;
+    try {
+      uri = Uri.parse(input);
+    } on FormatException {
+      throw const FormatException('Enter a valid URL or query string.');
+    }
+    return ParsedUrl(
+      input: input,
+      base: _baseBeforeQuery(input),
+      scheme: uri.scheme,
+      host: uri.host,
+      port: uri.hasPort ? uri.port : null,
+      path: uri.path,
+      fragment: uri.fragment,
+      parameters: _parametersFromQuery(uri.query),
+      isFullUrl: true,
+    );
+  }
+
+  var rest = input;
+  var fragment = '';
+  final hashIndex = rest.indexOf('#');
+  if (hashIndex >= 0) {
+    fragment = rest.substring(hashIndex + 1);
+    rest = rest.substring(0, hashIndex);
+  }
+
+  final queryIndex = rest.indexOf('?');
+  final path = queryIndex >= 0 ? rest.substring(0, queryIndex) : '';
+  final query = queryIndex >= 0 ? rest.substring(queryIndex + 1) : rest;
+
+  return ParsedUrl(
+    input: input,
+    base: path,
+    scheme: '',
+    host: '',
+    port: null,
+    path: path,
+    fragment: _decodeFragment(fragment),
+    parameters: _parametersFromQuery(query),
+    isFullUrl: false,
+  );
+}
+
+/// Groups parameters by name as JSON, turning repeated names into arrays.
+String urlParametersToJson(List<UrlParameter> parameters) {
+  final grouped = <String, Object>{};
+  for (final parameter in parameters) {
+    final existing = grouped[parameter.name];
+    if (existing == null) {
+      grouped[parameter.name] = parameter.value;
+    } else if (existing is List<String>) {
+      existing.add(parameter.value);
+    } else {
+      grouped[parameter.name] = [existing as String, parameter.value];
+    }
+  }
+  return const JsonEncoder.withIndent('  ').convert(grouped);
+}
+
+String _baseBeforeQuery(String input) {
+  var end = input.length;
+  final queryIndex = input.indexOf('?');
+  if (queryIndex >= 0 && queryIndex < end) end = queryIndex;
+  final hashIndex = input.indexOf('#');
+  if (hashIndex >= 0 && hashIndex < end) end = hashIndex;
+  return input.substring(0, end);
+}
+
+List<UrlParameter> _parametersFromQuery(String query) {
+  if (query.isEmpty) return const [];
+  final parameters = <UrlParameter>[];
+  for (final pair in query.split('&')) {
+    if (pair.isEmpty) continue;
+    final equalsIndex = pair.indexOf('=');
+    if (equalsIndex < 0) {
+      parameters.add(
+        UrlParameter(_decodeQueryComponent(pair), '', hasValue: false),
+      );
+    } else {
+      parameters.add(
+        UrlParameter(
+          _decodeQueryComponent(pair.substring(0, equalsIndex)),
+          _decodeQueryComponent(pair.substring(equalsIndex + 1)),
+        ),
+      );
+    }
+  }
+  return parameters;
+}
+
+String _decodeQueryComponent(String value) {
+  try {
+    return Uri.decodeQueryComponent(value);
+  } on ArgumentError {
+    throw FormatException(
+      'Invalid percent-encoding in query parameter "$value".',
+    );
+  } on FormatException {
+    throw FormatException(
+      'Invalid percent-encoding in query parameter "$value".',
+    );
+  }
+}
+
+String _decodeFragment(String fragment) {
+  try {
+    return Uri.decodeComponent(fragment);
+  } on ArgumentError {
+    return fragment;
+  } on FormatException {
+    return fragment;
+  }
+}
+
 DateTime dateTimeFromEpoch(String value, EpochUnit unit) {
   final timestamp = int.tryParse(value.trim());
   if (timestamp == null) {

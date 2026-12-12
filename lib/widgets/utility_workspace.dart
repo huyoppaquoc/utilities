@@ -4,6 +4,7 @@ import '../converters.dart';
 import '../features/crypto/crypto_utility_panel.dart';
 import '../features/qr/qr_utility_panel.dart';
 import '../features/text/text_utility_panel.dart';
+import '../features/text/url_parameter_panel.dart';
 import '../features/time/time_utility_panel.dart';
 import '../models/utility.dart';
 import '../theme/app_theme.dart';
@@ -70,6 +71,7 @@ class UtilityWorkspace extends StatelessWidget {
                 kind: TextUtilityKind.base64,
               ),
               Utility.url => const TextUtilityPanel(kind: TextUtilityKind.url),
+              Utility.urlParams => const UrlParameterPanel(),
               Utility.qrCode => const QrUtilityPanel(),
               Utility.time => const TimeUtilityPanel(),
               Utility.aes => const CryptoUtilityPanel(
