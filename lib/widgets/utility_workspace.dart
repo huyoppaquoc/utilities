@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../converters.dart';
 import '../features/crypto/crypto_utility_panel.dart';
+import '../features/qr/qr_utility_panel.dart';
 import '../features/text/text_utility_panel.dart';
 import '../features/time/time_utility_panel.dart';
 import '../models/utility.dart';
@@ -69,6 +70,7 @@ class UtilityWorkspace extends StatelessWidget {
                 kind: TextUtilityKind.base64,
               ),
               Utility.url => const TextUtilityPanel(kind: TextUtilityKind.url),
+              Utility.qrCode => const QrUtilityPanel(),
               Utility.time => const TimeUtilityPanel(),
               Utility.aes => const CryptoUtilityPanel(
                 kind: CryptoUtilityKind.aes,

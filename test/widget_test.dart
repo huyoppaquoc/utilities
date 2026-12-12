@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:utility_hub/converters.dart';
 import 'package:utility_hub/main.dart';
 
@@ -106,5 +107,30 @@ void main() {
 
     expect(find.text('URL encoder'), findsWidgets);
     expect(find.text('Plain text'), findsOneWidget);
+  });
+
+  testWidgets('generates a QR code from entered text', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const UtilityHubApp());
+    await tester.tap(find.text('QR code generator').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Text or URL'), findsOneWidget);
+    expect(find.byKey(const ValueKey('qr-preview')), findsNothing);
+    expect(find.text('Download PNG'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('qr-input')),
+      'https://example.com/hello',
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('qr-preview')), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text('25 characters'), findsOneWidget);
   });
 }

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-enum Utility { base64, url, time, aes, hashes, hmac }
+enum Utility { base64, url, qrCode, time, aes, hashes, hmac }
 
 extension UtilityDetails on Utility {
   String get title => switch (this) {
     Utility.base64 => 'Base64 encoder',
     Utility.url => 'URL encoder',
+    Utility.qrCode => 'QR code generator',
     Utility.time => 'Unix time',
     Utility.aes => 'AES encrypt/decrypt',
     Utility.hashes => 'SHA / SHA-256',
@@ -15,6 +16,7 @@ extension UtilityDetails on Utility {
   String get description => switch (this) {
     Utility.base64 => 'Encode or decode text with Base64.',
     Utility.url => 'Make text safe to use in a URL.',
+    Utility.qrCode => 'Turn text or a link into a QR code.',
     Utility.time => 'Convert between dates and Unix timestamps.',
     Utility.aes => 'Encrypt or decrypt text with AES-CBC.',
     Utility.hashes => 'Generate SHA-1 or SHA-256 hashes.',
@@ -24,6 +26,7 @@ extension UtilityDetails on Utility {
   IconData get icon => switch (this) {
     Utility.base64 => Icons.data_object_rounded,
     Utility.url => Icons.link_rounded,
+    Utility.qrCode => Icons.qr_code_2_rounded,
     Utility.time => Icons.schedule_rounded,
     Utility.aes => Icons.lock_outline_rounded,
     Utility.hashes => Icons.tag_rounded,
@@ -31,7 +34,7 @@ extension UtilityDetails on Utility {
   };
 
   String get category => switch (this) {
-    Utility.base64 || Utility.url => 'TEXT',
+    Utility.base64 || Utility.url || Utility.qrCode => 'TEXT',
     Utility.time => 'TIME',
     Utility.aes || Utility.hashes || Utility.hmac => 'CRYPTO',
   };

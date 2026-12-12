@@ -4,6 +4,7 @@ A lightweight Flutter web app with a few everyday developer utilities:
 
 - Encode and decode UTF-8 text with Base64.
 - Encode and decode URL components.
+- Generate QR codes from text or URLs, with error-correction level, colors, and PNG download.
 - Convert Unix timestamps (seconds or milliseconds) to dates and dates to timestamps.
 
 All conversions run locally in your browser.
