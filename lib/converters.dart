@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
+import 'package:yaml/yaml.dart';
 
 enum TextUtilityKind { base64, url }
+
+enum JsonYamlDirection { jsonToYaml, yamlToJson }
 
 enum EpochUnit { automatic, seconds, milliseconds }
 
@@ -201,6 +204,194 @@ String _decodeQueryComponent(String value) {
       'Invalid percent-encoding in query parameter "$value".',
     );
   }
+}
+
+/// Converts a JSON document to YAML.
+///
+/// Throws a [FormatException] when [input] is not valid JSON.
+String jsonToYaml(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) {
+    throw const FormatException('Paste JSON to convert.');
+  }
+  final Object? value;
+  try {
+    value = jsonDecode(trimmed);
+  } on FormatException catch (error) {
+    throw FormatException('Invalid JSON: ${error.message}');
+  }
+  return _yamlDocument(value);
+}
+
+/// Converts a YAML document to pretty-printed JSON.
+///
+/// Throws a [FormatException] when [input] is not valid YAML, or when it
+/// contains values JSON cannot represent (such as YAML timestamps).
+String yamlToJson(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) {
+    throw const FormatException('Paste YAML to convert.');
+  }
+  final Object? parsed;
+  try {
+    parsed = loadYaml(trimmed);
+  } on YamlException catch (error) {
+    throw FormatException('Invalid YAML: ${error.message}');
+  }
+  final normalized = _normalizeForJson(parsed);
+  return const JsonEncoder.withIndent('  ').convert(normalized);
+}
+
+/// Converts YAML node types from the `yaml` package into plain Dart values
+/// that `dart:convert` can encode, stringifying non-string map keys.
+Object? _normalizeForJson(Object? value) {
+  return switch (value) {
+    YamlMap() => <String, Object?>{
+      for (final entry in value.entries)
+        _jsonKey(entry.key): _normalizeForJson(entry.value),
+    },
+    YamlList() => [for (final item in value) _normalizeForJson(item)],
+    DateTime() => throw FormatException(
+      'YAML timestamps cannot be represented in JSON; quote the value to keep it as text.',
+    ),
+    _ => value,
+  };
+}
+
+String _jsonKey(Object? key) {
+  return switch (key) {
+    String() => key,
+    int() || double() || bool() => key.toString(),
+    null => 'null',
+    _ => throw FormatException(
+      'YAML map keys must be scalars to convert to JSON.',
+    ),
+  };
+}
+
+String _yamlDocument(Object? value) {
+  final buffer = StringBuffer();
+  _writeYamlValue(buffer, value, 0, isRoot: true);
+  return buffer.toString();
+}
+
+void _writeYamlValue(
+  StringBuffer buffer,
+  Object? value,
+  int indent, {
+  bool isRoot = false,
+}) {
+  final pad = '  ' * indent;
+  switch (value) {
+    case Map():
+      if (value.isEmpty) {
+        buffer.writeln('${isRoot ? '' : pad}{}');
+        return;
+      }
+      for (final entry in value.entries) {
+        final key = _yamlScalar(entry.key.toString(), isKey: true);
+        final child = entry.value;
+        if (child is Map && child.isNotEmpty) {
+          buffer.writeln('$pad$key:');
+          _writeYamlValue(buffer, child, indent + 1);
+        } else if (child is List && child.isNotEmpty) {
+          buffer.writeln('$pad$key:');
+          _writeYamlValue(buffer, child, indent + 1);
+        } else {
+          buffer.writeln('$pad$key: ${_yamlInline(child)}');
+        }
+      }
+    case List():
+      if (value.isEmpty) {
+        buffer.writeln('${isRoot ? '' : pad}[]');
+        return;
+      }
+      for (final item in value) {
+        if (item is Map && item.isNotEmpty) {
+          final nested = StringBuffer();
+          _writeYamlValue(nested, item, indent + 1);
+          final lines = nested.toString().split('\n');
+          buffer.writeln('$pad- ${lines.first.trimLeft()}');
+          for (final line in lines.skip(1)) {
+            if (line.isNotEmpty) buffer.writeln(line);
+          }
+        } else if (item is List && item.isNotEmpty) {
+          buffer.writeln('$pad-');
+          _writeYamlValue(buffer, item, indent + 1);
+        } else {
+          buffer.writeln('$pad- ${_yamlInline(item)}');
+        }
+      }
+    default:
+      buffer.writeln('${isRoot ? '' : pad}${_yamlInline(value)}');
+  }
+}
+
+String _yamlInline(Object? value) {
+  return switch (value) {
+    null => 'null',
+    bool() => value ? 'true' : 'false',
+    int() => value.toString(),
+    double() => _yamlDouble(value),
+    String() => _yamlScalar(value),
+    Map() => '{}',
+    List() => '[]',
+    _ => _yamlScalar(value.toString()),
+  };
+}
+
+String _yamlDouble(double value) {
+  if (value.isNaN) return '.nan';
+  if (value.isInfinite) return value > 0 ? '.inf' : '-.inf';
+  var text = value.toString();
+  if (!text.contains('.') && !text.contains('e') && !text.contains('E')) {
+    text = '$text.0';
+  }
+  return text;
+}
+
+final _yamlPlainForbiddenStart = RegExp(r'''^[-?:,[\]{}#&*!|>'"%@`]''');
+final _yamlPlainForbiddenAnywhere = RegExp(r'''[:#\[\]{},&*!|>'"%@`]''');
+
+bool _yamlNeedsQuoting(String value) {
+  if (value.isEmpty) return true;
+  if (value != value.trim()) return true;
+  if (_yamlPlainForbiddenStart.hasMatch(value)) return true;
+  if (_yamlPlainForbiddenAnywhere.hasMatch(value)) return true;
+  if (value.contains('\n') || value.contains('\r')) return true;
+  if (value.contains('---') || value.contains('...')) return true;
+  final lower = value.toLowerCase();
+  if (const {
+    'null',
+    '~',
+    'true',
+    'false',
+    'yes',
+    'no',
+    'on',
+    'off',
+    '.nan',
+    '.inf',
+    '-.inf',
+    '+.inf',
+  }.contains(lower)) {
+    return true;
+  }
+  if (int.tryParse(value) != null) return true;
+  if (double.tryParse(value) != null) return true;
+  if (RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(value)) return true;
+  return false;
+}
+
+String _yamlScalar(String value, {bool isKey = false}) {
+  if (!_yamlNeedsQuoting(value)) return value;
+  final escaped = value
+      .replaceAll(r'\', r'\\')
+      .replaceAll('"', r'\"')
+      .replaceAll('\n', r'\n')
+      .replaceAll('\r', r'\r')
+      .replaceAll('\t', r'\t');
+  return '"$escaped"';
 }
 
 String _decodeFragment(String fragment) {

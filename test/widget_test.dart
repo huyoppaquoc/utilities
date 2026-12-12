@@ -90,6 +90,79 @@ void main() {
     });
   });
 
+  group('JSON/YAML converters', () {
+    test('converts JSON to YAML', () {
+      expect(
+        jsonToYaml(
+          '{"name":"little tools","count":3,"enabled":true,'
+          '"tags":["a","b"],"nested":{"x":1},"empty":null}',
+        ),
+        'name: little tools\n'
+        'count: 3\n'
+        'enabled: true\n'
+        'tags:\n'
+        '  - a\n'
+        '  - b\n'
+        'nested:\n'
+        '  x: 1\n'
+        'empty: null\n',
+      );
+    });
+
+    test('quotes strings that YAML would misread', () {
+      expect(
+        jsonToYaml('{"a":"true","b":"123","c":"a: b","d":""}'),
+        'a: "true"\n'
+        'b: "123"\n'
+        'c: "a: b"\n'
+        'd: ""\n',
+      );
+    });
+
+    test('converts YAML to JSON', () {
+      expect(
+        yamlToJson(
+          'name: little tools\n'
+          'count: 3\n'
+          'enabled: true\n'
+          'tags:\n'
+          '  - a\n'
+          '  - b\n'
+          'nested:\n'
+          '  x: 1\n'
+          'empty: null\n',
+        ),
+        '{\n'
+        '  "name": "little tools",\n'
+        '  "count": 3,\n'
+        '  "enabled": true,\n'
+        '  "tags": [\n'
+        '    "a",\n'
+        '    "b"\n'
+        '  ],\n'
+        '  "nested": {\n'
+        '    "x": 1\n'
+        '  },\n'
+        '  "empty": null\n'
+        '}',
+      );
+    });
+
+    test('round-trips JSON through YAML and back', () {
+      const json =
+          '{"users":[{"name":"Ada","roles":["admin","dev"]}],"total":1.5}';
+      expect(yamlToJson(jsonToYaml(json)), contains('"total": 1.5'));
+      expect(yamlToJson(jsonToYaml(json)), contains('"name": "Ada"'));
+    });
+
+    test('rejects invalid JSON and YAML', () {
+      expect(() => jsonToYaml('{not json'), throwsFormatException);
+      expect(() => jsonToYaml('  '), throwsFormatException);
+      expect(() => yamlToJson('a: [1, 2'), throwsFormatException);
+      expect(() => yamlToJson('  '), throwsFormatException);
+    });
+  });
+
   group('time converters', () {
     test('auto-detects Unix seconds and milliseconds', () {
       expect(
@@ -196,6 +269,29 @@ void main() {
     expect(find.text('Query parameters (2)'), findsOneWidget);
     expect(find.text('hello world'), findsOneWidget);
     expect(find.text('example.com'), findsOneWidget);
+  });
+
+  testWidgets('converts JSON to YAML from entered text', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const UtilityHubApp());
+    await tester.tap(find.text('JSON ↔ YAML converter').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('JSON input'), findsOneWidget);
+    expect(find.text('YAML result'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('json-yaml-input')),
+      '{"name":"little tools","count":3}',
+    );
+    await tester.pump();
+
+    expect(find.textContaining('name: little tools'), findsOneWidget);
+    expect(find.textContaining('count: 3'), findsOneWidget);
   });
 
   testWidgets('generates a QR code from entered text', (tester) async {

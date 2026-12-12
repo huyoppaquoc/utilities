@@ -64,10 +64,8 @@ class _QrUtilityPanelState extends State<QrUtilityPanel> {
 
   bool get _hasData => _data.isNotEmpty;
 
-  QrEyeStyle get _eyeStyle => QrEyeStyle(
-    eyeShape: QrEyeShape.square,
-    color: _foreground,
-  );
+  QrEyeStyle get _eyeStyle =>
+      QrEyeStyle(eyeShape: QrEyeShape.square, color: _foreground);
 
   QrDataModuleStyle get _dataModuleStyle => QrDataModuleStyle(
     dataModuleShape: QrDataModuleShape.square,
@@ -273,10 +271,7 @@ class _QrUtilityPanelState extends State<QrUtilityPanel> {
               : const Center(
                   child: Text(
                     'Your QR code will appear here...',
-                    style: TextStyle(
-                      color: AppColors.inputHint,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.inputHint, fontSize: 13),
                   ),
                 ),
         ),
@@ -407,9 +402,7 @@ class _ColorPicker extends StatelessWidget {
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: color == Colors.transparent
-                          ? Colors.white
-                          : color,
+                      color: color == Colors.transparent ? Colors.white : color,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: selected == color

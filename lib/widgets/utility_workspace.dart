@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../converters.dart';
 import '../features/crypto/crypto_utility_panel.dart';
+import '../features/data/json_yaml_panel.dart';
 import '../features/qr/qr_utility_panel.dart';
 import '../features/text/text_utility_panel.dart';
 import '../features/text/url_parameter_panel.dart';
@@ -73,6 +74,7 @@ class UtilityWorkspace extends StatelessWidget {
               Utility.url => const TextUtilityPanel(kind: TextUtilityKind.url),
               Utility.urlParams => const UrlParameterPanel(),
               Utility.qrCode => const QrUtilityPanel(),
+              Utility.jsonYaml => const JsonYamlPanel(),
               Utility.time => const TimeUtilityPanel(),
               Utility.aes => const CryptoUtilityPanel(
                 kind: CryptoUtilityKind.aes,
