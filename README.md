@@ -7,6 +7,7 @@ A lightweight Flutter web app with a few everyday developer utilities:
 - Parse a URL or query string into its parts and query parameters.
 - Generate QR codes from text or URLs, with error-correction level, colors, and PNG download.
 - Convert between JSON and YAML.
+- Convert between JSON and TOML.
 - Convert Unix timestamps (seconds or milliseconds) to dates and dates to timestamps.
 
 All conversions run locally in your browser.

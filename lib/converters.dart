@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
+import 'package:toml/toml.dart';
 import 'package:yaml/yaml.dart';
 
 enum TextUtilityKind { base64, url }
 
 enum JsonYamlDirection { jsonToYaml, yamlToJson }
+
+enum JsonTomlDirection { jsonToToml, tomlToJson }
 
 enum EpochUnit { automatic, seconds, milliseconds }
 
@@ -392,6 +395,109 @@ String _yamlScalar(String value, {bool isKey = false}) {
       .replaceAll('\r', r'\r')
       .replaceAll('\t', r'\t');
   return '"$escaped"';
+}
+
+/// Converts a JSON document to TOML.
+///
+/// The top-level JSON value must be an object, since a TOML document is a
+/// table of key/value pairs. Values TOML cannot represent (such as `null`)
+/// are rejected.
+///
+/// Throws a [FormatException] when [input] is not valid JSON or cannot be
+/// represented as TOML.
+String jsonToToml(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) {
+    throw const FormatException('Paste JSON to convert.');
+  }
+  final Object? value;
+  try {
+    value = jsonDecode(trimmed);
+  } on FormatException catch (error) {
+    throw FormatException('Invalid JSON: ${error.message}');
+  }
+  if (value is! Map) {
+    throw const FormatException(
+      'Only a JSON object can be converted to TOML; '
+      'wrap the value in an object first.',
+    );
+  }
+  final prepared = _prepareForToml(value) as Map;
+  try {
+    return TomlDocument.fromMap(prepared).toString();
+  } on TomlException catch (error) {
+    throw FormatException('Cannot convert to TOML: ${error.message}');
+  }
+}
+
+/// Converts a TOML document to pretty-printed JSON.
+///
+/// Throws a [FormatException] when [input] is not valid TOML, or when it
+/// contains values JSON cannot represent (such as `inf` or `nan`).
+String tomlToJson(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) {
+    throw const FormatException('Paste TOML to convert.');
+  }
+  final Map<String, dynamic> parsed;
+  try {
+    parsed = TomlDocument.parse(trimmed).toMap();
+  } on TomlException catch (error) {
+    throw FormatException('Invalid TOML: ${error.message}');
+  }
+  final normalized = _normalizeForJson(_normalizeTomlValues(parsed));
+  return const JsonEncoder.withIndent('  ').convert(normalized);
+}
+
+/// Replaces values TOML cannot represent (`null`) with a clear error and
+/// wraps whole-number doubles so they stay floats in TOML.
+Object? _prepareForToml(Object? value) {
+  return switch (value) {
+    Map() => <String, Object?>{
+      for (final entry in value.entries)
+        entry.key.toString(): _prepareForToml(entry.value),
+    },
+    List() => [for (final item in value) _prepareForToml(item)],
+    null => throw const FormatException(
+      'TOML has no null value; remove nulls before converting.',
+    ),
+    double() => TomlFloat(value),
+    _ => value,
+  };
+}
+
+/// Converts TOML date/time values to ISO 8601 strings and rejects values
+/// JSON cannot represent (`inf`, `nan`).
+Object? _normalizeTomlValues(Object? value) {
+  return switch (value) {
+    Map() => <String, Object?>{
+      for (final entry in value.entries)
+        entry.key.toString(): _normalizeTomlValues(entry.value),
+    },
+    List() => [for (final item in value) _normalizeTomlValues(item)],
+    TomlOffsetDateTime() => value.toUtcDateTime().toIso8601String(),
+    TomlLocalDateTime() => _tomlLocalDateTime(value),
+    TomlLocalDate() => value.toString(),
+    TomlLocalTime() => value.toString(),
+    double() when value.isNaN || value.isInfinite => throw FormatException(
+      'TOML value ${value > 0
+          ? 'inf'
+          : value < 0
+          ? '-inf'
+          : 'nan'} '
+      'cannot be represented in JSON.',
+    ),
+    _ => value,
+  };
+}
+
+String _tomlLocalDateTime(TomlLocalDateTime value) {
+  final date = value.date;
+  final time = value.time;
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-${day}T$time';
 }
 
 String _decodeFragment(String fragment) {

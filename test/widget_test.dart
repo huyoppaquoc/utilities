@@ -163,6 +163,104 @@ void main() {
     });
   });
 
+  group('JSON/TOML converters', () {
+    test('converts JSON to TOML', () {
+      expect(
+        jsonToToml(
+          '{"name":"little tools","count":3,"enabled":true,'
+          '"ratio":1.5,"tags":["a","b"],"nested":{"x":1}}',
+        ),
+        "name = 'little tools'\n"
+        'count = 3\n'
+        'enabled = true\n'
+        'ratio = 1.5\n'
+        "tags = ['a', 'b']\n"
+        '\n'
+        '[nested]\n'
+        'x = 1\n',
+      );
+    });
+
+    test('keeps whole-number floats as floats in TOML', () {
+      expect(jsonToToml('{"whole":2.0}'), 'whole = 2.0\n');
+    });
+
+    test('converts TOML to JSON', () {
+      expect(
+        tomlToJson(
+          'name = "little tools"\n'
+          'count = 3\n'
+          'enabled = true\n'
+          'ratio = 1.5\n'
+          'tags = ["a", "b"]\n'
+          '\n'
+          '[nested]\n'
+          'x = 1\n'
+          '\n'
+          '[[users]]\n'
+          'name = "Ada"\n'
+          'roles = ["admin", "dev"]\n',
+        ),
+        '{\n'
+        '  "name": "little tools",\n'
+        '  "count": 3,\n'
+        '  "enabled": true,\n'
+        '  "ratio": 1.5,\n'
+        '  "tags": [\n'
+        '    "a",\n'
+        '    "b"\n'
+        '  ],\n'
+        '  "nested": {\n'
+        '    "x": 1\n'
+        '  },\n'
+        '  "users": [\n'
+        '    {\n'
+        '      "name": "Ada",\n'
+        '      "roles": [\n'
+        '        "admin",\n'
+        '        "dev"\n'
+        '      ]\n'
+        '    }\n'
+        '  ]\n'
+        '}',
+      );
+    });
+
+    test('converts TOML date-times to ISO 8601 strings', () {
+      expect(
+        tomlToJson(
+          'a = 1979-05-27T07:32:00Z\n'
+          'b = 1979-05-27 07:32:00\n'
+          'c = 1979-05-27\n'
+          'd = 07:32:00\n',
+        ),
+        '{\n'
+        '  "a": "1979-05-27T07:32:00.000Z",\n'
+        '  "b": "1979-05-27T07:32",\n'
+        '  "c": "1979-05-27",\n'
+        '  "d": "07:32"\n'
+        '}',
+      );
+    });
+
+    test('round-trips JSON through TOML and back', () {
+      const json =
+          '{"users":[{"name":"Ada","roles":["admin","dev"]}],"total":1.5}';
+      expect(tomlToJson(jsonToToml(json)), contains('"total": 1.5'));
+      expect(tomlToJson(jsonToToml(json)), contains('"name": "Ada"'));
+    });
+
+    test('rejects invalid JSON and TOML', () {
+      expect(() => jsonToToml('{not json'), throwsFormatException);
+      expect(() => jsonToToml('  '), throwsFormatException);
+      expect(() => jsonToToml('[1,2,3]'), throwsFormatException);
+      expect(() => jsonToToml('{"a":null}'), throwsFormatException);
+      expect(() => tomlToJson('a = [1, 2'), throwsFormatException);
+      expect(() => tomlToJson('  '), throwsFormatException);
+      expect(() => tomlToJson('a = inf'), throwsFormatException);
+    });
+  });
+
   group('time converters', () {
     test('auto-detects Unix seconds and milliseconds', () {
       expect(
@@ -292,6 +390,29 @@ void main() {
 
     expect(find.textContaining('name: little tools'), findsOneWidget);
     expect(find.textContaining('count: 3'), findsOneWidget);
+  });
+
+  testWidgets('converts JSON to TOML from entered text', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const UtilityHubApp());
+    await tester.tap(find.text('JSON ↔ TOML converter').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('JSON input'), findsOneWidget);
+    expect(find.text('TOML result'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('json-toml-input')),
+      '{"name":"little tools","count":3}',
+    );
+    await tester.pump();
+
+    expect(find.textContaining("name = 'little tools'"), findsOneWidget);
+    expect(find.textContaining('count = 3'), findsOneWidget);
   });
 
   testWidgets('generates a QR code from entered text', (tester) async {

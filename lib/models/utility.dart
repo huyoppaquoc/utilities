@@ -6,6 +6,7 @@ enum Utility {
   urlParams,
   qrCode,
   jsonYaml,
+  jsonToml,
   time,
   aes,
   hashes,
@@ -19,6 +20,7 @@ extension UtilityDetails on Utility {
     Utility.urlParams => 'URL parameter parser',
     Utility.qrCode => 'QR code generator',
     Utility.jsonYaml => 'JSON ↔ YAML converter',
+    Utility.jsonToml => 'JSON ↔ TOML converter',
     Utility.time => 'Unix time',
     Utility.aes => 'AES encrypt/decrypt',
     Utility.hashes => 'SHA / SHA-256',
@@ -31,6 +33,7 @@ extension UtilityDetails on Utility {
     Utility.urlParams => 'Split a URL into its query parameters.',
     Utility.qrCode => 'Turn text or a link into a QR code.',
     Utility.jsonYaml => 'Convert between JSON and YAML.',
+    Utility.jsonToml => 'Convert between JSON and TOML.',
     Utility.time => 'Convert between dates and Unix timestamps.',
     Utility.aes => 'Encrypt or decrypt text with AES-CBC.',
     Utility.hashes => 'Generate SHA-1 or SHA-256 hashes.',
@@ -43,6 +46,7 @@ extension UtilityDetails on Utility {
     Utility.urlParams => Icons.manage_search_rounded,
     Utility.qrCode => Icons.qr_code_2_rounded,
     Utility.jsonYaml => Icons.data_object_rounded,
+    Utility.jsonToml => Icons.settings_rounded,
     Utility.time => Icons.schedule_rounded,
     Utility.aes => Icons.lock_outline_rounded,
     Utility.hashes => Icons.tag_rounded,
@@ -54,7 +58,8 @@ extension UtilityDetails on Utility {
     Utility.url ||
     Utility.urlParams ||
     Utility.qrCode ||
-    Utility.jsonYaml => 'TEXT',
+    Utility.jsonYaml ||
+    Utility.jsonToml => 'TEXT',
     Utility.time => 'TIME',
     Utility.aes || Utility.hashes || Utility.hmac => 'CRYPTO',
   };
