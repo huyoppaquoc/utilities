@@ -39,20 +39,6 @@ class _UtilityHomePageState extends State<UtilityHomePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const AppHeader(),
-                      const SizedBox(height: 52),
-                      Text(
-                        'The little things, handled.',
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(fontSize: compact ? 29 : 36),
-                      ),
-                      const SizedBox(height: 9),
-                      Text(
-                        'A few handy tools for the everyday bits of building.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.muted,
-                          fontSize: 15,
-                        ),
-                      ),
                       const SizedBox(height: 34),
                       if (compact) ...[
                         MobileUtilityNavigation(
