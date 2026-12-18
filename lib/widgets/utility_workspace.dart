@@ -69,12 +69,12 @@ class UtilityWorkspace extends StatelessWidget {
             const Divider(height: 1, color: AppColors.line),
             const SizedBox(height: 22),
             switch (utility) {
+              Utility.qrCode => const QrUtilityPanel(),
               Utility.base64 => const TextUtilityPanel(
                 kind: TextUtilityKind.base64,
               ),
               Utility.url => const TextUtilityPanel(kind: TextUtilityKind.url),
               Utility.urlParams => const UrlParameterPanel(),
-              Utility.qrCode => const QrUtilityPanel(),
               Utility.jsonYaml => const JsonYamlPanel(),
               Utility.jsonToml => const JsonTomlPanel(),
               Utility.time => const TimeUtilityPanel(),
