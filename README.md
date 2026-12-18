@@ -10,6 +10,7 @@ A lightweight Flutter web app with a few everyday developer utilities:
 - Convert between JSON and TOML.
 - Convert Unix timestamps (seconds or milliseconds) to dates and dates to timestamps.
 - Calculate the number of calendar days between dates or seconds between times.
+- Calculate the percent change between two numbers.
 
 All conversions run locally in your browser.
 

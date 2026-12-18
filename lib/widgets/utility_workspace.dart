@@ -4,6 +4,7 @@ import '../converters.dart';
 import '../features/crypto/crypto_utility_panel.dart';
 import '../features/data/json_toml_panel.dart';
 import '../features/data/json_yaml_panel.dart';
+import '../features/math/percent_change_panel.dart';
 import '../features/qr/qr_utility_panel.dart';
 import '../features/text/text_utility_panel.dart';
 import '../features/text/url_parameter_panel.dart';
@@ -69,6 +70,7 @@ class UtilityWorkspace extends StatelessWidget {
             const Divider(height: 1, color: AppColors.line),
             const SizedBox(height: 22),
             switch (utility) {
+              Utility.percentChange => const PercentChangePanel(),
               Utility.qrCode => const QrUtilityPanel(),
               Utility.base64 => const TextUtilityPanel(
                 kind: TextUtilityKind.base64,

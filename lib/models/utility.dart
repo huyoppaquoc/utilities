@@ -8,6 +8,7 @@ enum Utility {
   jsonYaml,
   jsonToml,
   time,
+  percentChange,
   aes,
   hashes,
   hmac,
@@ -22,6 +23,7 @@ extension UtilityDetails on Utility {
     Utility.jsonYaml => 'JSON ↔ YAML converter',
     Utility.jsonToml => 'JSON ↔ TOML converter',
     Utility.time => 'Unix time',
+    Utility.percentChange => 'Percent change',
     Utility.aes => 'AES encrypt/decrypt',
     Utility.hashes => 'SHA / SHA-256',
     Utility.hmac => 'HMAC-SHA256',
@@ -36,6 +38,8 @@ extension UtilityDetails on Utility {
     Utility.jsonToml => 'Convert between JSON and TOML.',
     Utility.time =>
       'Convert Unix timestamps and calculate date or time differences.',
+    Utility.percentChange =>
+      'Calculate the percentage change from one number to another.',
     Utility.aes => 'Encrypt or decrypt text with AES-CBC.',
     Utility.hashes => 'Generate SHA-1 or SHA-256 hashes.',
     Utility.hmac => 'Generate an HMAC-SHA256 signature.',
@@ -49,6 +53,7 @@ extension UtilityDetails on Utility {
     Utility.jsonYaml => Icons.data_object_rounded,
     Utility.jsonToml => Icons.settings_rounded,
     Utility.time => Icons.schedule_rounded,
+    Utility.percentChange => Icons.percent_rounded,
     Utility.aes => Icons.lock_outline_rounded,
     Utility.hashes => Icons.tag_rounded,
     Utility.hmac => Icons.key_rounded,
@@ -62,6 +67,7 @@ extension UtilityDetails on Utility {
     Utility.jsonYaml ||
     Utility.jsonToml => 'TEXT',
     Utility.time => 'TIME',
+    Utility.percentChange => 'MATH',
     Utility.aes || Utility.hashes || Utility.hmac => 'CRYPTO',
   };
 }

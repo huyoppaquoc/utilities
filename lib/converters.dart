@@ -566,12 +566,29 @@ int secondsBetweenTimes(String start, String end) {
     if (match == null) {
       throw const FormatException('Enter times in HH:mm:ss format.');
     }
+
     return int.parse(match[1]!) * 3600 +
         int.parse(match[2]!) * 60 +
         int.parse(match[3]!);
   }
 
   return parseTime(end) - parseTime(start);
+}
+
+double percentChange(double number1, double number2) {
+  if (!number1.isFinite || !number2.isFinite) {
+    throw const FormatException('Enter finite numbers.');
+  }
+  if (number1 == 0) {
+    throw const FormatException('Number 1 must not be zero.');
+  }
+  final change = ((number2 - number1) / number1) * 100;
+  if (!change.isFinite) {
+    throw const FormatException(
+      'The percent change is outside the supported range.',
+    );
+  }
+  return change;
 }
 
 String sha1Hex(String value) {

@@ -303,6 +303,19 @@ void main() {
     });
   });
 
+  group('percent change', () {
+    test('calculates positive and negative changes', () {
+      expect(percentChange(80, 100), 25);
+      expect(percentChange(100, 80), -20);
+    });
+
+    test('rejects a zero starting value and non-finite numbers', () {
+      expect(() => percentChange(0, 100), throwsFormatException);
+      expect(() => percentChange(double.infinity, 100), throwsFormatException);
+      expect(() => percentChange(-1e308, 1e308), throwsFormatException);
+    });
+  });
+
   group('crypto converters', () {
     test('hashes text with SHA-1 and SHA-256', () {
       expect(sha1Hex('abc'), 'a9993e364706816aba3e25717850c26c9cd0d89d');
@@ -504,5 +517,37 @@ void main() {
     await tester.pump();
 
     expect(find.text('30600 seconds'), findsOneWidget);
+  });
+
+  testWidgets('calculates percent change from entered numbers', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const UtilityHubApp());
+    await tester.tap(find.text('Percent change').first);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('percent-change-number1')),
+      '80',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('percent-change-number2')),
+      '100',
+    );
+    await tester.pump();
+
+    expect(find.text('25.00%'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('percent-change-number1')),
+      '0',
+    );
+    await tester.pump();
+
+    expect(find.text('Number 1 must not be zero.'), findsOneWidget);
+    expect(find.text('25.00%'), findsNothing);
   });
 }

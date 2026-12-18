@@ -32,12 +32,14 @@ class _UtilityHomePageState extends State<UtilityHomePage> {
                   child: SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: DesktopUtilityNavigation(
-                        selected: _selected,
-                        onSelect: (utility) {
-                          _select(utility);
-                          _scaffoldKey.currentState?.closeDrawer();
-                        },
+                      child: SingleChildScrollView(
+                        child: DesktopUtilityNavigation(
+                          selected: _selected,
+                          onSelect: (utility) {
+                            _select(utility);
+                            _scaffoldKey.currentState?.closeDrawer();
+                          },
+                        ),
                       ),
                     ),
                   ),
