@@ -538,6 +538,42 @@ DateTime dateTimeFromInput(String value) {
   return DateTime.parse(input);
 }
 
+int calendarDaysBetween(String start, String end) {
+  DateTime parseDate(String value) {
+    final input = value.trim();
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(input);
+    if (match == null) {
+      throw const FormatException('Enter dates in YYYY-MM-DD format.');
+    }
+    final year = int.parse(match[1]!);
+    final month = int.parse(match[2]!);
+    final day = int.parse(match[3]!);
+    final date = DateTime.utc(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      throw const FormatException('Enter a valid calendar date.');
+    }
+    return date;
+  }
+
+  return parseDate(end).difference(parseDate(start)).inDays;
+}
+
+int secondsBetweenTimes(String start, String end) {
+  int parseTime(String value) {
+    final match = RegExp(
+      r'^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$',
+    ).firstMatch(value.trim());
+    if (match == null) {
+      throw const FormatException('Enter times in HH:mm:ss format.');
+    }
+    return int.parse(match[1]!) * 3600 +
+        int.parse(match[2]!) * 60 +
+        int.parse(match[3]!);
+  }
+
+  return parseTime(end) - parseTime(start);
+}
+
 String sha1Hex(String value) {
   return crypto.sha1
       .convert(utf8.encode(value))

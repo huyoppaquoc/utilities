@@ -6,6 +6,8 @@ import '../../widgets/app_chrome.dart';
 
 enum _TimeDirection { timestampToDate, dateToTimestamp }
 
+enum _DifferenceKind { dates, times }
+
 class TimeUtilityPanel extends StatefulWidget {
   const TimeUtilityPanel({super.key});
 
@@ -19,6 +21,21 @@ class _TimeUtilityPanelState extends State<TimeUtilityPanel> {
   EpochUnit _unit = EpochUnit.automatic;
   List<(String, String)> _results = [];
   String? _error;
+  final TextEditingController _startDateController = TextEditingController(
+    text: '2024-01-01',
+  );
+  final TextEditingController _endDateController = TextEditingController(
+    text: '2024-01-31',
+  );
+  final TextEditingController _startTimeController = TextEditingController(
+    text: '09:00:00',
+  );
+  final TextEditingController _endTimeController = TextEditingController(
+    text: '17:30:00',
+  );
+  _DifferenceKind _differenceKind = _DifferenceKind.dates;
+  String? _differenceResult;
+  String? _differenceError;
 
   bool get _timestampToDate => _direction == _TimeDirection.timestampToDate;
 
@@ -29,11 +46,16 @@ class _TimeUtilityPanelState extends State<TimeUtilityPanel> {
       text: (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString(),
     );
     _convert();
+    _calculateDifference();
   }
 
   @override
   void dispose() {
     _inputController.dispose();
+    _startDateController.dispose();
+    _endDateController.dispose();
+    _startTimeController.dispose();
+    _endTimeController.dispose();
     super.dispose();
   }
 
@@ -88,6 +110,33 @@ class _TimeUtilityPanelState extends State<TimeUtilityPanel> {
         ? (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString()
         : DateTime.now().toIso8601String();
     _convert();
+  }
+
+  void _calculateDifference() {
+    try {
+      final difference = switch (_differenceKind) {
+        _DifferenceKind.dates => calendarDaysBetween(
+          _startDateController.text,
+          _endDateController.text,
+        ),
+        _DifferenceKind.times => secondsBetweenTimes(
+          _startTimeController.text,
+          _endTimeController.text,
+        ),
+      };
+      final unit = _differenceKind == _DifferenceKind.dates
+          ? (difference.abs() == 1 ? 'day' : 'days')
+          : (difference.abs() == 1 ? 'second' : 'seconds');
+      setState(() {
+        _differenceResult = '$difference $unit';
+        _differenceError = null;
+      });
+    } on FormatException catch (error) {
+      setState(() {
+        _differenceResult = null;
+        _differenceError = error.message.toString();
+      });
+    }
   }
 
   @override
@@ -229,6 +278,120 @@ class _TimeUtilityPanelState extends State<TimeUtilityPanel> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 27),
+        const Divider(height: 1, color: AppColors.line),
+        const SizedBox(height: 22),
+        const FieldLabel('Date and time difference'),
+        const SizedBox(height: 12),
+        SegmentedButton<_DifferenceKind>(
+          segments: const [
+            ButtonSegment(
+              value: _DifferenceKind.dates,
+              label: Text('Date difference'),
+            ),
+            ButtonSegment(
+              value: _DifferenceKind.times,
+              label: Text('Time difference'),
+            ),
+          ],
+          selected: {_differenceKind},
+          onSelectionChanged: (selection) {
+            setState(() => _differenceKind = selection.first);
+            _calculateDifference();
+          },
+          showSelectedIcon: false,
+        ),
+        const SizedBox(height: 16),
+        if (_differenceKind == _DifferenceKind.dates) ...[
+          _DifferenceInput(
+            label: 'Start date',
+            hint: 'YYYY-MM-DD',
+            controller: _startDateController,
+            keyName: 'start-date-input',
+            onChanged: (_) => _calculateDifference(),
+          ),
+          const SizedBox(height: 12),
+          _DifferenceInput(
+            label: 'End date',
+            hint: 'YYYY-MM-DD',
+            controller: _endDateController,
+            keyName: 'end-date-input',
+            onChanged: (_) => _calculateDifference(),
+          ),
+        ] else ...[
+          _DifferenceInput(
+            label: 'Start time',
+            hint: 'HH:mm:ss',
+            controller: _startTimeController,
+            keyName: 'start-time-input',
+            onChanged: (_) => _calculateDifference(),
+          ),
+          const SizedBox(height: 12),
+          _DifferenceInput(
+            label: 'End time',
+            hint: 'HH:mm:ss',
+            controller: _endTimeController,
+            keyName: 'end-time-input',
+            onChanged: (_) => _calculateDifference(),
+          ),
+        ],
+        if (_differenceError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _differenceError!,
+            style: const TextStyle(color: AppColors.error, fontSize: 12),
+          ),
+        ],
+        const SizedBox(height: 18),
+        const FieldLabel('Difference (end − start)'),
+        const SizedBox(height: 10),
+        if (_differenceResult != null)
+          _TimeResult(
+            label: _differenceKind == _DifferenceKind.dates
+                ? 'Calendar days'
+                : 'Seconds',
+            value: _differenceResult!,
+            onCopy: () => copyText(context, _differenceResult!),
+          ),
+      ],
+    );
+  }
+}
+
+class _DifferenceInput extends StatelessWidget {
+  const _DifferenceInput({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.keyName,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+  final String keyName;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FieldLabel(label),
+        const SizedBox(height: 8),
+        TextField(
+          key: ValueKey(keyName),
+          controller: controller,
+          onChanged: onChanged,
+          keyboardType: TextInputType.datetime,
+          style: const TextStyle(
+            color: AppColors.ink,
+            fontSize: 13,
+            fontFamily: 'monospace',
+          ),
+          decoration: InputDecoration(hintText: hint),
         ),
       ],
     );

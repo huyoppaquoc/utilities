@@ -283,6 +283,24 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('calculates signed calendar-day differences', () {
+      expect(calendarDaysBetween('2024-02-28', '2024-03-01'), 2);
+      expect(calendarDaysBetween('2024-03-01', '2024-02-28'), -2);
+      expect(
+        () => calendarDaysBetween('2024-02-30', '2024-03-01'),
+        throwsFormatException,
+      );
+    });
+
+    test('calculates signed seconds between times', () {
+      expect(secondsBetweenTimes('09:00:00', '17:30:00'), 30600);
+      expect(secondsBetweenTimes('00:00:10', '00:00:00'), -10);
+      expect(
+        () => secondsBetweenTimes('24:00:00', '00:00:00'),
+        throwsFormatException,
+      );
+    });
   });
 
   group('crypto converters', () {
@@ -438,5 +456,33 @@ void main() {
     expect(find.byKey(const ValueKey('qr-preview')), findsOneWidget);
     expect(find.byType(QrImageView), findsOneWidget);
     expect(find.text('25 characters'), findsOneWidget);
+  });
+
+  testWidgets('calculates date and time differences', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const UtilityHubApp());
+    await tester.tap(find.text('Unix time').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('30 days'), findsOneWidget);
+
+    await tester.tap(find.text('Time difference'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('start-time-input')),
+      '09:00:00',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('end-time-input')),
+      '17:30:00',
+    );
+    await tester.pump();
+
+    expect(find.text('30600 seconds'), findsOneWidget);
   });
 }

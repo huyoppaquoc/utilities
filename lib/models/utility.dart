@@ -34,7 +34,8 @@ extension UtilityDetails on Utility {
     Utility.qrCode => 'Turn text or a link into a QR code.',
     Utility.jsonYaml => 'Convert between JSON and YAML.',
     Utility.jsonToml => 'Convert between JSON and TOML.',
-    Utility.time => 'Convert between dates and Unix timestamps.',
+    Utility.time =>
+      'Convert Unix timestamps and calculate date or time differences.',
     Utility.aes => 'Encrypt or decrypt text with AES-CBC.',
     Utility.hashes => 'Generate SHA-1 or SHA-256 hashes.',
     Utility.hmac => 'Generate an HMAC-SHA256 signature.',
