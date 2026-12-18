@@ -47,50 +47,44 @@ class DesktopUtilityNavigation extends StatelessWidget {
   }
 }
 
-class MobileUtilityNavigation extends StatelessWidget {
-  const MobileUtilityNavigation({
+class MobileUtilityMenuButton extends StatelessWidget {
+  const MobileUtilityMenuButton({
     super.key,
     required this.selected,
-    required this.onSelect,
+    required this.onPressed,
   });
 
   final Utility selected;
-  final ValueChanged<Utility> onSelect;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final utility in Utility.values)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                avatar: Icon(
-                  utility.icon,
-                  size: 16,
-                  color: selected == utility
-                      ? AppColors.green
-                      : AppColors.muted,
-                ),
-                label: Text(utility.title),
-                selected: selected == utility,
-                onSelected: (_) => onSelect(utility),
-                showCheckmark: false,
-                backgroundColor: Colors.white,
-                selectedColor: AppColors.greenPale,
-                side: BorderSide(
-                  color: selected == utility ? AppColors.green : AppColors.line,
-                ),
-                labelStyle: TextStyle(
-                  color: selected == utility ? AppColors.green : AppColors.ink,
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          alignment: Alignment.centerLeft,
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: AppColors.line),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.menu_rounded, color: AppColors.green),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                selected.title,
+                style: const TextStyle(
+                  color: AppColors.ink,
                   fontWeight: FontWeight.w600,
-                  fontSize: 12,
                 ),
               ),
             ),
-        ],
+            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          ],
+        ),
       ),
     );
   }

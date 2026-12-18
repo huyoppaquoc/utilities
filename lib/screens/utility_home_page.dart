@@ -13,6 +13,7 @@ class UtilityHomePage extends StatefulWidget {
 }
 
 class _UtilityHomePageState extends State<UtilityHomePage> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
   Utility _selected = Utility.base64;
 
   void _select(Utility utility) {
@@ -25,6 +26,23 @@ class _UtilityHomePageState extends State<UtilityHomePage> {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 760;
         return Scaffold(
+          key: _scaffoldKey,
+          drawer: compact
+              ? Drawer(
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: DesktopUtilityNavigation(
+                        selected: _selected,
+                        onSelect: (utility) {
+                          _select(utility);
+                          _scaffoldKey.currentState?.closeDrawer();
+                        },
+                      ),
+                    ),
+                  ),
+                )
+              : null,
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -40,9 +58,10 @@ class _UtilityHomePageState extends State<UtilityHomePage> {
                       const AppHeader(),
                       const SizedBox(height: 34),
                       if (compact) ...[
-                        MobileUtilityNavigation(
+                        MobileUtilityMenuButton(
                           selected: _selected,
-                          onSelect: _select,
+                          onPressed: () =>
+                              _scaffoldKey.currentState?.openDrawer(),
                         ),
                         const SizedBox(height: 18),
                         UtilityWorkspace(utility: _selected),

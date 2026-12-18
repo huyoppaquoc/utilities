@@ -363,6 +363,26 @@ void main() {
     expect(find.text('Plain text'), findsOneWidget);
   });
 
+  testWidgets('opens the left utility menu on small screens', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const UtilityHubApp());
+
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('URL encoder'), findsOneWidget);
+    await tester.tap(find.text('URL encoder').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Plain text'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNothing);
+  });
+
   testWidgets('parses URL parameters from entered text', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
